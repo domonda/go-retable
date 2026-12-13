@@ -1,0 +1,45 @@
+name: Security
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Weekly, so new vulnerabilities in dependencies show up without a push
+    - cron: '41 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+
+  gosec:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    # Both patterns, because ./... does not reach the exceltable module of go.work
+    - name: Run gosec
+      run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 ./... ./exceltable/...
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    # The current Go release, not the minimum version of go.mod:
+    # consumers build with their own toolchain, so standard library
+    # vulnerabilities of an old patch release are not this module's to fix
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: stable
+
+    - name: Run govulncheck
+      run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... ./exceltable/...

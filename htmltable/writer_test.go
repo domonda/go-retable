@@ -27,10 +27,13 @@ func ExampleWriter() {
 		{Status: json.RawMessage(`{"ok":true}`), CompanyName: "Company 2", InternalNames: nil, CompanyID: 2},
 	}
 
-	NewWriter[[]Row]().
+	err := NewWriter[[]Row]().
 		WithHeaderRow(true).
 		WithTypeFormatter(reflect.TypeFor[json.RawMessage](), JSONCellFormatter("")).
 		Write(context.Background(), os.Stdout, table, "Table Title")
+	if err != nil {
+		panic(err)
+	}
 
 	// Output:
 	// <table>

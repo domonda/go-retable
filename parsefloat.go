@@ -77,11 +77,11 @@ func parseFloatDetails(str string) (f float64, thousandsSep, decimalSep rune, de
 
 	// detect the sign, allowed positions are start and end
 	for i, r := range str {
-		switch {
-		case r == 'e', r == 'E':
+		switch r {
+		case 'e', 'E':
 			eIndex = i
 
-		case r == '-':
+		case '-':
 			switch {
 			case i == 0:
 				skipFirst = 1
@@ -95,7 +95,7 @@ func parseFloatDetails(str string) (f float64, thousandsSep, decimalSep rune, de
 			floatBuilder.WriteByte(byte(r))
 			numMinus = 1
 
-		case r == '+':
+		case '+':
 			switch {
 			case i == 0:
 				skipFirst = 1
@@ -247,7 +247,6 @@ func parseFloatDetails(str string) (f float64, thousandsSep, decimalSep rune, de
 		}
 		if isDecimalSep {
 			floatBuilder.WriteByte('.')
-			pointWritten = true
 			decimalSep = lastGroupingRune
 		} else {
 			thousandsSep = lastGroupingRune

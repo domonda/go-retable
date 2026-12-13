@@ -2,39 +2,45 @@
 
 ## v1 release
 
-### Tag v1.0.0, or decide not to
+### Tag v1.0.0
 
-**What:** This branch is the v1 API freeze. It renames `View.Columns` to `ColumnNames` and adds `NumColumns`, renames the `Tit` field to `TableTitle` on the five view types that have it, renames `ExtraRowView` to `ExtraRowsView`, drops the unused `io.Writer` parameter from `SprintlnView` and `SprintlnTable`, and removes `github.com/ungerik/go-fs` from the public API by taking an `io.Reader` in the two `csvtable` reader entry points. Nothing after it can change those names without breaking callers.
+**What:** Tag `v1.0.0` and `exceltable/v1.0.0` once every P1 item of this file is decided and, where the decision changes the API, implemented. The road there, as of 2026-12-13:
 
-**Why:** `git ls-remote --tags` returns nothing, and `CHANGELOG.md` states the current model outright: "Not tagged: this repository carries no version tags, so consumers resolve it as a pseudo-version of the `main` commit." A v1 is therefore a change of release model, not the next entry in a sequence. It is also what makes the freeze mean anything: the renames above have been free precisely because no tag has ever promised otherwise.
+1. **v1.0.0-beta.5: the Converter release.** Implement the decided "Replace SmartAssign with an injectable Converter" item and, on top of it, the "reader entry point shape" item (one options struct instead of the positional `naming, dstScanner, parser, srcFormatter, validate` parameters). Both break every caller of `ViewToStructSlice` and the `csvtable` readers, so they belong in one release.
+2. **A decision round** on the open "v1 API design" items, the "Two names" item and the "Two FindTitleRow questions" item below. Keeping the current state is a valid answer for each; deciding by default at tag time is not. Implement what changes, as beta.6 or more.
+3. **Coverage to the 60% minimum:** `sqltable` is at 14.6% (see "Test the virtual database/sql driver"), `htmltable` at 70.0%, the rest above 94%.
+4. **v1.0.0-rc.1**, which the consumers in domonda-service port to, then **v1.0.0**.
 
-**Context:** `VERSION` now holds `v1.0.0-beta.1`, so the freeze has a name without committing to the compatibility promise yet. Go treats a prerelease specially: `go get` will not select one unless it is asked for by name, so tagging `v1.0.0-beta.1` publishes this API for opt-in use without upgrading any existing consumer. Whichever version is tagged, tag the root module and the submodule as `exceltable/<version>` in lockstep. Leave the `replace github.com/domonda/go-retable => ..` and the placeholder pseudo-version in `exceltable/go.mod` untouched; that pattern is deliberate and is what lets an external consumer resolve the submodule against its own requirement on the root module. If the answer is no, the rest of this section still applies except the tagging step, and the remaining items below become ordinary quality work rather than release blockers.
+**Why:** Prereleases let the API keep changing: `go get` never picks one unless it is asked for by name. `v1.0.0` is the promise that nothing in the API breaks without a `/v2` module path, so every name and signature it freezes has to be one that was chosen.
 
-**Effort:** S
+**Context:** Tagged so far: `v1.0.0-beta.1` (the API freeze of renames, 2026-09) through `v1.0.0-beta.4` (column title matching, table detection, `PanicError`, UTF-8 BOM, unique sheet names, 2026-12), always the root module and `exceltable/` in lockstep, from the version in `VERSION`. Leave the `replace github.com/domonda/go-retable => ..` and the placeholder pseudo-version in `exceltable/go.mod` untouched; that pattern is deliberate. CI is complete since beta.4: race tests, golangci-lint per module, gosec, govulncheck and CodeQL.
+
+**Effort:** L in total, S for the tag itself
 **Priority:** P1
-**Depends on:** The two naming decisions below, and every decision in the "v1 API design" section. The API review of 2026-09-06 found that the three consumer repositories in the local GOPATH pin three different pseudo-versions (2024-10, 2026-03, 2026-09) and still call `htmltable.Render`, `htmltable.NewRenderer`, `retable.NewTypeFormatters` and `retable.NewComputedView`, none of which exist any more. Every consumer therefore already faces a breaking upgrade, so a redesign before the tag costs them about the same as the freeze would, and a tag now protects nobody who is currently on an old commit.
+**Depends on:** Every P1 item of this file
 
-### Two names the API freeze leaves unsettled
+### Two FindTitleRow questions
 
-**What:** `ReadFileWithFormatToStructSlice` and `ReadFileDetectFormatToStructSlice` take an `io.Reader` and no longer open anything, so `File` in their names describes what they used to do. Separately, `ReplaceNewlineWithSpacefunc` survives as a deprecated alias of `ReplaceNewlineWithSpace`.
+**What:** Two behaviours of `StructFieldNaming.FindTitleRow`, new in beta.4, where it and the import that follows disagree. Recommended answers first, from the review of 2026-11-26:
 
-**Why:** Both are free to change for exactly as long as no tag exists, and permanent afterwards. The alias is the sharper case: its own doc comment says it "only exists because the misspelled name is part of the published API", but nothing has been published, so the reason it gives for keeping it does not hold yet.
+1. **Spaces around title cells.** With the default exact naming, `FindTitleRow` rejects the title row `Konto  ;Bezeichnung` for the fields `Konto` and `Bezeichnung`, while `DetectTableBounds`, the `csvtable` readers and the view built afterwards all strip those spaces. The padded `csvtable.Writer` writes exactly such files. (A) Strip the spaces in `FindTitleRow` too, so that all functions agree; a row holding both `Konto` and ` Konto` then ties instead of preferring the exact one, and `DisallowAmbiguousTitles` still makes that an error. (B) Keep it strict and document that padded files need `TitleMatcher: TrimEqual`.
+2. **One cell as the column of two fields.** Only a custom `TitleMatcher` can cause it, since the built-in ones reject structs whose field titles match each other. With fields `Net` and `Amount` and a "cell contains the title" matcher, the cell `Net Amount` becomes the column of both, `FindTitleRow` succeeds, and `ViewToStructSlice` then fills only `Net` and leaves `Amount` empty without an error. (A) Each cell goes to one field only, the closest one by the rule `ViewToStructSlice` uses, so the example fails with `ErrTitleRowNotFound` while `Net ; Net Amount` still works. (B) Always return `ErrAmbiguousColumnTitle` for such a cell, as `DisallowAmbiguousTitles` does. (C) Keep the behaviour and document it.
 
-**Context:** `exceltable` already models the alternative naming in this module with `Read(io.Reader)` alongside `ReadLocalFile(filename string)`, so `csvtable` could either rename to match what the functions now take or regain a filename-based entry point. Deciding to keep either name is a valid outcome; what is not is deciding by default at tag time.
+**Why:** Both change results of a released function, which is free until `v1.0.0` and a breaking change after it.
+
+**Context:** Recommendation: 1A and 2A. `FindTitleRow` is in `structfieldnaming.go`; `docs/retable/explanation-title-matching.md` and `docs/retable/reference-struct-field-naming.md` describe the current behaviour and need the same update.
 
 **Effort:** S
 **Priority:** P1
 **Depends on:** None
 
-### CI has never run gosec
+### Two names the API freeze leaves unsettled
 
-**What:** `.github/workflows/gosec.yml` triggers on `master` while the default branch is `main`, so it has no runs at all. `codeql-analysis.yml` pins `github/codeql-action/*@v1`, which is retired.
+**What:** `ReadFileWithFormatToStructSlice` and `ReadFileDetectFormatToStructSlice` take an `io.Reader` and no longer open anything, so `File` in their names describes what they used to do. Separately, `ReplaceNewlineWithSpacefunc` survives as a deprecated alias of `ReplaceNewlineWithSpace`.
 
-**Done in v1.0.0-beta.2:** `.github/workflows/go.yml` used to run `go test ./...` from the root, which never reached the `exceltable` module, with `setup-go` pinned to Go 1.23. It now runs `./test-workspace.sh` with the Go version from `go.mod`, and the script fails when `go list` fails.
+**Why:** Both are free to change until `v1.0.0` is tagged, and permanent afterwards; the beta tags promise no compatibility. The alias is the sharper case: its own doc comment says it "only exists because the misspelled name is part of the published API", but only prereleases have been published, so the reason it gives for keeping it does not hold yet.
 
-**Why:** Tagging a v1 whose security scan has never executed, and whose Excel reader is never exercised by CI, states a level of assurance that has not been measured. `./test-workspace.sh` already iterates the workspace modules correctly and is what the workflow should call.
-
-**Context:** No linter runs either, and there is no `-race`. Coverage is uneven rather than low: root 89.5%, `csvtable` 94.5%, `exceltable` 92.5%, against `htmltable` 45.4% and `sqltable` 15.7%, the latter already tracked above.
+**Context:** `exceltable` already models the alternative naming in this module with `Read(io.Reader)` alongside `ReadLocalFile(filename string)`, so `csvtable` could either rename to match what the functions now take or regain a filename-based entry point. Deciding to keep either name is a valid outcome; what is not is deciding by default at tag time.
 
 **Effort:** S
 **Priority:** P1
@@ -459,6 +465,10 @@ A ~1 MB hostile input wedges the parser for minutes either way.
 **Depends on:** The `ReadOptions`/single-reader entry-point decision above
 
 ## Completed
+
+### CI has never run gosec
+
+**Done in v1.0.0-beta.4:** `gosec.yml` triggered on `master` while the default branch is `main`, so it had no runs, and `codeql-analysis.yml` pinned the retired `github/codeql-action/*@v1`. Now `security.yml` runs gosec and govulncheck on both modules, CodeQL uses v4, and the `Go` workflow tests with `-race` and runs golangci-lint per module. The first lint run found a real bug: `CallValidateMethod` formatted its error with `%[1]#v`, which `fmt` renders as `%!#(...)`. Coverage is still uneven: `htmltable` 70%, `sqltable` 14.6%.
 
 ### StructRowsViewer rejects arrays that its error message says it accepts
 
