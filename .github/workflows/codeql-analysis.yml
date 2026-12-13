@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   schedule:
     - cron: '26 9 * * 1'
+  # GitHub disables a scheduled workflow after 60 days without repository
+  # activity; this allows running it by hand after enabling it again
+  workflow_dispatch:
 
 jobs:
   analyze:
