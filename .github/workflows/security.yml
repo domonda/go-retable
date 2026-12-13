@@ -33,10 +33,13 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    # The current Go release, not the minimum version of go.mod:
+    # consumers build with their own toolchain, so standard library
+    # vulnerabilities of an old patch release are not this module's to fix
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
-        go-version-file: go.mod
+        go-version: stable
 
     - name: Run govulncheck
       run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./... ./exceltable/...
