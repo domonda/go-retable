@@ -91,7 +91,7 @@ func TestReflectCellFormatterFunc(t *testing.T) {
 		{
 			name: "func(int) (error, string)",
 			args: args{
-				function:  func(int) (error, string) { return nil, "" },
+				function:  func(int) (error, string) { return nil, "" }, //nolint:staticcheck // the wrong result order is the test case
 				rawResult: false,
 			},
 			wantErr: true,
@@ -99,7 +99,7 @@ func TestReflectCellFormatterFunc(t *testing.T) {
 		{
 			name: "func(context.Context, int) (error, string)",
 			args: args{
-				function:  func(context.Context, int) (error, string) { return nil, "" },
+				function:  func(context.Context, int) (error, string) { return nil, "" }, //nolint:staticcheck // the wrong result order is the test case
 				rawResult: false,
 			},
 			wantErr: true,

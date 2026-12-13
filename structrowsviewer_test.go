@@ -300,7 +300,7 @@ func TestStructRowsViewer_WithTitleMatcher(t *testing.T) {
 	type row struct{ A, B string }
 	base := (&StructRowsViewer{}).WithIgnoreFieldIndex(0)
 
-	var viewer *StructRowsViewer = base.WithTitleMatcher(TrimEqualFold)
+	var viewer *StructRowsViewer = base.WithTitleMatcher(TrimEqualFold) //nolint:staticcheck // pins the result type
 	require.True(t, viewer.ColumnTitlesMatch(" a ", "A"))
 	require.Nil(t, base.TitleMatcher, "the original must be untouched")
 

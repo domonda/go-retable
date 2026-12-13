@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type dispatcherValue struct{ n int }
+type dispatcherValue struct{}
 
 func (dispatcherValue) String() string { return "dispatcherValue" }
 func (dispatcherValue) Error() string  { return "dispatcherValue" }

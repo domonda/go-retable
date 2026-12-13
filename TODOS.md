@@ -26,20 +26,6 @@
 **Priority:** P1
 **Depends on:** None
 
-### CI has never run gosec
-
-**What:** `.github/workflows/gosec.yml` triggers on `master` while the default branch is `main`, so it has no runs at all. `codeql-analysis.yml` pins `github/codeql-action/*@v1`, which is retired.
-
-**Done in v1.0.0-beta.2:** `.github/workflows/go.yml` used to run `go test ./...` from the root, which never reached the `exceltable` module, with `setup-go` pinned to Go 1.23. It now runs `./test-workspace.sh` with the Go version from `go.mod`, and the script fails when `go list` fails.
-
-**Why:** Tagging a v1 whose security scan has never executed, and whose Excel reader is never exercised by CI, states a level of assurance that has not been measured. `./test-workspace.sh` already iterates the workspace modules correctly and is what the workflow should call.
-
-**Context:** No linter runs either, and there is no `-race`. Coverage is uneven rather than low: root 89.5%, `csvtable` 94.5%, `exceltable` 92.5%, against `htmltable` 45.4% and `sqltable` 15.7%, the latter already tracked above.
-
-**Effort:** S
-**Priority:** P1
-**Depends on:** None
-
 ## v1 API design
 
 Findings of the API surface review of 2026-09-06. Each item below is an open
@@ -459,6 +445,10 @@ A ~1 MB hostile input wedges the parser for minutes either way.
 **Depends on:** The `ReadOptions`/single-reader entry-point decision above
 
 ## Completed
+
+### CI has never run gosec
+
+**Done in v1.0.0-beta.4:** `gosec.yml` triggered on `master` while the default branch is `main`, so it had no runs, and `codeql-analysis.yml` pinned the retired `github/codeql-action/*@v1`. Now `security.yml` runs gosec and govulncheck on both modules, CodeQL uses v4, and the `Go` workflow tests with `-race` and runs golangci-lint per module. The first lint run found a real bug: `CallValidateMethod` formatted its error with `%[1]#v`, which `fmt` renders as `%!#(...)`. Coverage is still uneven: `htmltable` 70%, `sqltable` 14.6%.
 
 ### StructRowsViewer rejects arrays that its error message says it accepts
 

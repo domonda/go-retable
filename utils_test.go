@@ -302,8 +302,6 @@ func TestIsNullLike(t *testing.T) {
 }
 
 func TestRemoveEmptyStringRows(t *testing.T) {
-	type args struct {
-	}
 	tests := []struct {
 		name string
 		rows [][]string
@@ -430,7 +428,7 @@ func equalStringRows(a, b [][]string) bool {
 }
 
 func ExamplePrintlnView() {
-	PrintlnView(&StringsView{
+	err := PrintlnView(&StringsView{
 		TableTitle: "ExamplePrintlnView",
 		Cols:       []string{"A", "B", "C"},
 		Rows: [][]string{
@@ -439,6 +437,9 @@ func ExamplePrintlnView() {
 			{"Last row"},
 		},
 	})
+	if err != nil {
+		panic(err)
+	}
 
 	// Output:
 	// ExamplePrintlnView:
@@ -456,11 +457,14 @@ func ExamplePrintlnTable() {
 	}
 	t := time.Date(2024, 1, 2, 3, 4, 5, 0, time.UTC)
 
-	PrintlnTable("ExamplePrintlnTable", []Row{
+	err := PrintlnTable("ExamplePrintlnTable", []Row{
 		{A: "1", B: -1, C: &t},
 		{A: "", B: 2222222222, C: nil},
 		{A: "Last row", B: 0, C: nil},
 	})
+	if err != nil {
+		panic(err)
+	}
 
 	// Output:
 	// ExamplePrintlnTable:

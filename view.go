@@ -201,5 +201,5 @@ type wrapAsReflectCellView struct {
 
 // ReflectCell implements ReflectCellView by wrapping Cell() results with reflect.ValueOf().
 func (w wrapAsReflectCellView) ReflectCell(row, col int) reflect.Value {
-	return reflect.ValueOf(w.View.Cell(row, col))
+	return reflect.ValueOf(w.Cell(row, col))
 }

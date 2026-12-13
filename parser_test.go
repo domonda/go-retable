@@ -135,7 +135,7 @@ func TestStringParser_ParseFloatErrorQuotesOriginalString(t *testing.T) {
 // one of the four `p == nil` guards, or the `p != nil` guard that
 // ParseFloat needs since it reads StdlibFloatsOnly, has to fail this test.
 func TestNilStringParserBehavesLikeTheDefaults(t *testing.T) {
-	var parser Parser = (*StringParser)(nil)
+	var parser Parser = (*StringParser)(nil) //nolint:staticcheck // a typed nil in an interface on purpose
 	//nolint:staticcheck // comparing the interface, not the pointer in it
 	require.True(t, parser != nil,
 		"a typed nil is not a nil interface, which is why cmp.Or does not replace it")

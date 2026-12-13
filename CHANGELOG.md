@@ -123,6 +123,20 @@ behaviours of 1.0.0-beta.3 change, see Changed. The root module and
   `csvtable` parse functions. A panic after the sheet was added
   fails the `Workbook` like an error, so that `WriteTo` never writes the
   incomplete sheet; a panic before leaves it usable.
+- `CallValidateMethod` puts the value into the error for a `Valid() bool`
+  method that returns false, as in `value 0 of type main.Age is not valid`.
+  The format string had the `#` flag after the argument index, so the message
+  read `value {%!#(int=0)}v of type main.Age is not valid`.
+
+### CI
+
+- The `Go` workflow tests with `-race` and lints every module of `go.work`
+  with golangci-lint and its default linters, configured in `.golangci.yml`.
+  `./test-workspace.sh` passes its arguments on to `go test`.
+- gosec ran on pushes to `master` only, which does not exist, so it had never
+  run. The new `Security` workflow runs gosec and govulncheck on both modules
+  for pushes and pull requests to `main` and weekly.
+- CodeQL uses `github/codeql-action` v4 instead of the retired v1.
 
 ## [1.0.0-beta.3] - 2026-11-17
 

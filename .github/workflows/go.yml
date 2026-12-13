@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
 
   test:
@@ -21,4 +24,25 @@ jobs:
     # Runs the tests of every module of go.work,
     # including the exceltable submodule that go test ./... does not reach
     - name: Test workspace modules
-      run: ./test-workspace.sh
+      run: ./test-workspace.sh -race
+
+  lint:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every module of go.work, golangci-lint lints one module per run
+        module: [ ., exceltable ]
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+
+    - name: golangci-lint
+      uses: golangci/golangci-lint-action@v9
+      with:
+        version: v2.16.0
+        working-directory: ${{ matrix.module }}

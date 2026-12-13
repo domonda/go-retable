@@ -982,7 +982,7 @@ func Test_recoverParsePanic(t *testing.T) {
 		parse := func() (err error) {
 			defer recoverParsePanic(&err)
 			var m map[string]int
-			m["x"] = 1 // assignment to entry in nil map
+			m["x"] = 1 //nolint:staticcheck // panics on purpose: assignment to entry in nil map
 			return nil
 		}
 
