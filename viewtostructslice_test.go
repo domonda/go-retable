@@ -191,7 +191,10 @@ func (n validatableName) Validate() error {
 func TestCallValidateMethod(t *testing.T) {
 	t.Run("Valid() bool", func(t *testing.T) {
 		require.NoError(t, CallValidateMethod(reflect.ValueOf(validatableAge(42))))
-		require.ErrorContains(t, CallValidateMethod(reflect.ValueOf(validatableAge(0))), "is not valid")
+		// %#[1]v, not %[1]#v: with the flag after the index fmt printed
+		// "value {%!#(int=0)}v of type ..." instead of the value
+		require.EqualError(t, CallValidateMethod(reflect.ValueOf(validatableAge(0))),
+			"value 0 of type retable.validatableAge is not valid")
 	})
 
 	t.Run("Validate() error", func(t *testing.T) {
@@ -621,15 +624,15 @@ func TestViewToStructSlice_SingleColumnCellMethodsNotCalled(t *testing.T) {
 }
 
 // embeddedString is a non struct type embedded in a row struct.
-type embeddedString string
+type embeddedString string //nolint:unused // only embedded, never read
 
 // TestViewToStructSlice_EmbeddedNonStructType covers that an embedded type
 // that is no struct, which has no column title, is skipped instead of
 // panicking while the fields are searched for the columns of the view.
 func TestViewToStructSlice_EmbeddedNonStructType(t *testing.T) {
 	type row struct {
-		Name string
-		embeddedString
+		Name           string
+		embeddedString //nolint:unused // the embedding is what the test is about
 	}
 	view := NewStringsView("", [][]string{{"x", "y"}}, "Name", "Other")
 	for name, naming := range map[string]*StructFieldNaming{

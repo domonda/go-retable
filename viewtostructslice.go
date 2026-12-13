@@ -413,7 +413,7 @@ func CallValidateMethod(v reflect.Value) error {
 		return x.Validate()
 	case interface{ Valid() bool }:
 		if !x.Valid() {
-			return fmt.Errorf("value %[1]#v of type %[1]T is not valid", v.Interface())
+			return fmt.Errorf("value %#[1]v of type %[1]T is not valid", v.Interface())
 		}
 	}
 	return nil
